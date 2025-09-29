@@ -1,6 +1,7 @@
-import { Controller, Get, Param, Delete, Post, Body } from '@nestjs/common';
+import { Controller, Get, Param, Delete, Post, Body, ParseUUIDPipe, Put, NotFoundException } from '@nestjs/common';
 import { ProductsService } from './products.service';
-import type { CreateProductDTO } from './dtos/create-products.dto';
+import { CreateProductDTO } from './dtos/create-products.dto';
+import { UpdateProductDTO } from './dtos/update-product.dto';
 
 @Controller('products')
 export class ProductsController {
@@ -12,18 +13,37 @@ export class ProductsController {
     }
     
     @Get('/:id')
-        getById(@Param('id') id: string){
-            return this.productsService.getById(id);
+        getById(@Param('id', new ParseUUIDPipe()) id: string){
+            const prod = this.productsService.getById(id);
+            if (prod){
+                return prod;
+            }else{
+                throw new NotFoundException('Product not found');
+            }
         }
 
     @Post('/')
         create(@Body() productData: CreateProductDTO){
             return this.productsService.create(productData);
         }
+
+    @Put('/:id')
+        updateById(@Param('id', new ParseUUIDPipe()) id: string, @Body() productData: UpdateProductDTO){
+            if (!this.productsService.getById(id)){ 
+                throw new NotFoundException('Product not found');
+            }else{
+                this.productsService.updateById(id, productData);
+                return {success: true};
+            }
+        }
     
     @Delete('/:id')
-        deleteById(@Param('id') id: string){
-            this.productsService.deleteById(id);
-            return {success: true};
+        deleteById(@Param('id', new ParseUUIDPipe()) id: string){
+            if (!this.productsService.getById(id)){
+                throw new NotFoundException('Product not found');
+            }else{
+                this.productsService.deleteById(id);
+                return {success: true};
+            }
         }
 }
